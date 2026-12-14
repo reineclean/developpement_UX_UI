@@ -1,67 +1,67 @@
-import { Teacher } from './models/Teacher.js';
-import { TeacherService } from './services/TeacherService.js';
-import {Logger} from './utils/Logger.js';
+import express from 'express';
+import { config } from './config.js';
+import { Logger } from './utils/Logger.js';
+import { connectDatabase } from './utils/database.js';
 import teacherRoutes from './routes/teacherRoutes.js';
 import subjectRoutes from './routes/subjectRoutes.js';
 import messageRoutes from './routes/messageRoutes.js';
-import { config } from './config.js';
 
-Logger.displayBanner();
-Logger.info("TMP Backend")
-import express from 'express';
 const app = express();
-/*const manager = new TeacherService();
-manager.create(new Teacher(1, 'Dupont', 'Jean', 'jean.dupont@example.com','Room01'));
-manager.create(new Teacher(2, 'Durant','marie','marie@durent.example.com','Room02'));
-manager.create(new Teacher(3, 'Martin','Pierre','pierre.martin@example.com','Room03'));
-manager.create(new Teacher(4, 'Bernard','Lucie','lucie.bernard@example.com','Room04'));
 
+app.use(express.json());
 
-console.log('Enseignants :', manager.findAll());
-console.log('Enseignant avec l\'id 2 :', manager.findById(2));
-console.log(manager.count());*/
-
-// Route racine : /
 app.get('/', (req, res) => {
   res.json({
-    message: "Bienvenue sur TMP API",
+    message: 'Bienvenue sur TMP API',
     version: config.version
   });
 });
-// Branchement des routes /teachers et /teachers/:id
-app.use(express.json());
+
 app.use('/teachers', teacherRoutes);
 app.use('/subjects', subjectRoutes);
 app.use('/messages', messageRoutes);
 
-
-// Fonctionnalité 3 : /status
 app.get('/status', (req, res) => {
-  res.json({ status: "OK" });
+  res.json({ status: 'OK' });
 });
-// Fonctionnalité 4 : /about
+
 app.get('/about', (req, res) => {
   res.json({
     application: config.appName,
     version: config.version,
-    description: "API REST de gestion des enseignants, matières et messages."
+    description: 'API REST de gestion des enseignants, matières et messages.'
   });
 });
-// Fonctionnalité 5 : /api (documentation des routes disponibles)
+
 app.get('/api', (req, res) => {
   res.json({
     routes: [
       { method: 'GET', path: '/', description: 'Message de bienvenue' },
-      { method: 'GET', path: '/teachers', description: 'Liste des enseignants (filtre ?bureau=...)' },
-      { method: 'GET', path: '/teachers/:id', description: 'Détail d\'un enseignant par ID' },
+      { method: 'GET', path: '/teachers', description: 'Liste des enseignants' },
+      { method: 'GET', path: '/teachers/:id', description: 'Détail d’un enseignant' },
+      { method: 'POST', path: '/teachers', description: 'Créer un enseignant' },
+      { method: 'PUT', path: '/teachers/:id', description: 'Modifier un enseignant' },
+      { method: 'DELETE', path: '/teachers/:id', description: 'Supprimer un enseignant' },
       { method: 'GET', path: '/subjects', description: 'Liste des matières' },
       { method: 'GET', path: '/messages', description: 'Liste des messages' },
-      { method: 'GET', path: '/status', description: 'État de santé du serveur' },
-      { method: 'GET', path: '/about', description: 'Informations sur l\'API' }
+      { method: 'GET', path: '/status', description: 'État du serveur' },
+      { method: 'GET', path: '/about', description: 'Informations sur l’API' }
     ]
   });
 });
-app.listen(config.port, () => {
-  Logger.displayBanner();
-  Logger.info(`Serveur démarré sur http://localhost:${config.port}`);
-});
+
+async function startServer() {
+  try {
+    await connectDatabase();
+
+    app.listen(config.port, () => {
+      Logger.displayBanner();
+      Logger.info(`Serveur démarré sur http://localhost:${config.port}`);
+    });
+  } catch (error) {
+    Logger.error(`Démarrage impossible : ${error.message}`);
+    process.exitCode = 1;
+  }
+}
+
+startServer();
