@@ -1,5 +1,6 @@
 import express from 'express';
 import { TeacherService } from '../services/TeacherService.js';
+import { checkAuth, checkRole } from '../auth/authMiddleware.js';
 
 const router = express.Router();
 const teacherService = new TeacherService();
@@ -22,7 +23,7 @@ function sendError(res, error) {
   return res.status(500).json({ error: 'Internal Server Error' });
 }
 
-router.get('/', async (req, res) => {
+router.get('/', checkAuth, async (req, res) => {
   try {
     const { bureau, sort } = req.query;
     const teachers = await teacherService.getAllTeachers({ bureau, sort });
@@ -32,7 +33,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.get('/:id', async (req, res) => {
+router.get('/:id', checkAuth, async (req, res) => {
   try {
     const teacher = await teacherService.getTeacherById(req.params.id);
     return res.json(teacher);
@@ -41,7 +42,7 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', checkAuth, checkRole('ADMIN'), async (req, res) => {
   try {
     const created = await teacherService.createTeacher(req.body || {});
     return res.status(201).json(created);
@@ -50,7 +51,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', checkAuth, checkRole('ADMIN'), async (req, res) => {
   try {
     const updated = await teacherService.updateTeacher(
       req.params.id,
@@ -62,7 +63,7 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', checkAuth, checkRole('ADMIN'), async (req, res) => {
   try {
     const deleted = await teacherService.deleteTeacher(req.params.id);
     return res.json({

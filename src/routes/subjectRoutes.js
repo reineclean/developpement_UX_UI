@@ -1,5 +1,6 @@
 import express from 'express';
 import { SubjectRepository } from '../repositories/SubjectRepository.js';
+import { checkAuth, checkRole } from '../auth/authMiddleware.js';
 
 const router = express.Router();
 const subjectRepository = new SubjectRepository();
@@ -22,7 +23,7 @@ function sendError(res, error) {
   return res.status(500).json({ error: 'Internal Server Error' });
 }
 
-router.get('/', async (req, res) => {
+router.get('/', checkAuth, async (req, res) => {
   try {
     const subjects = await subjectRepository.findAll();
     return res.json(subjects);
@@ -31,7 +32,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.get('/:id', async (req, res) => {
+router.get('/:id', checkAuth, async (req, res) => {
   try {
     const subject = await subjectRepository.findById(req.params.id);
 
@@ -45,7 +46,7 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', checkAuth, checkRole('ADMIN'), async (req, res) => {
   try {
     const { code, title, hours, teacherId, description } = req.body || {};
 
@@ -75,7 +76,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', checkAuth, checkRole('ADMIN'), async (req, res) => {
   try {
     const updated = await subjectRepository.update(
       req.params.id,
@@ -92,7 +93,7 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', checkAuth, checkRole('ADMIN'), async (req, res) => {
   try {
     const deleted = await subjectRepository.delete(req.params.id);
 

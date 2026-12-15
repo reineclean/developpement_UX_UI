@@ -1,5 +1,6 @@
 import express from 'express';
 import { MessageRepository } from '../repositories/MessageRepository.js';
+import { checkAuth, checkRole } from '../auth/authMiddleware.js';
 
 const router = express.Router();
 const messageRepository = new MessageRepository();
@@ -22,7 +23,7 @@ function sendError(res, error) {
   return res.status(500).json({ error: 'Internal Server Error' });
 }
 
-router.get('/', async (req, res) => {
+router.get('/', checkAuth, async (req, res) => {
   try {
     const messages = await messageRepository.findAll();
     return res.json(messages);
@@ -31,7 +32,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.get('/:id', async (req, res) => {
+router.get('/:id', checkAuth, async (req, res) => {
   try {
     const message = await messageRepository.findById(req.params.id);
 
@@ -45,7 +46,7 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', checkAuth, checkRole('ADMIN'), async (req, res) => {
   try {
     const { title, content, teacherId, subjectId } = req.body || {};
 
@@ -68,7 +69,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', checkAuth, checkRole('ADMIN'), async (req, res) => {
   try {
     const updated = await messageRepository.update(
       req.params.id,
@@ -85,7 +86,7 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', checkAuth, checkRole('ADMIN'), async (req, res) => {
   try {
     const deleted = await messageRepository.delete(req.params.id);
 
